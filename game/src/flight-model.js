@@ -60,7 +60,10 @@ export function stepFlightModel(plane, controls, dt, wind = { x: 0, z: 0 }) {
   const accel = thrust * 15.5 - drag - Math.sin(plane.pitch) * 21 - (plane.onGround ? 3 + plane.speed * 0.10 : 0);
   plane.speed = clamp(plane.speed + accel * dt, 0, MAX_SPEED + 26);
 
-  plane.stalled = !plane.onGround && plane.speed < STALL_SPEED && plane.pitch > -0.12;
+  // Stall hysteresis: once stalled, require a few knots of margin before
+  // clearing, so the warning and nose-drop do not flicker at the threshold.
+  const stallLimit = plane.stalled ? STALL_SPEED + 6 : STALL_SPEED;
+  plane.stalled = !plane.onGround && plane.speed < stallLimit && plane.pitch > -0.12;
   if (plane.stalled) {
     plane.pitch = clamp(plane.pitch - dt * 0.85, -0.72, 0.66); // nose drops on its own
     plane.roll += Math.sin(performance.now() * 0.02) * dt * 0.35;
